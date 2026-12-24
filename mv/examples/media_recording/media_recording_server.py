@@ -1,5 +1,5 @@
 # server.py
-from fastapi import FastAPI, UploadFile, File, Path, Form, Request
+from fastapi import FastAPI, HTTPException, UploadFile, File, Path, Form, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -35,7 +35,15 @@ print("--------------------------------------------------------------------")
 # TODO: Refactor to dol
 
 import os
+import re
 from typing import Optional, Tuple
+
+
+def _plain_name(name: str) -> str:
+    """The name itself, if it can name one file or directory; else raises ValueError."""
+    if re.search(r'[/\\:\x00-\x1f]', name) or not name.strip(' .'):
+        raise ValueError(f'Not a plain name: {name!r}')
+    return name
 
 
 def get_path(
@@ -59,10 +67,15 @@ def get_path(
 
     Returns:
         Tuple containing the full file path and the session ID
+
+    Raises:
+        ValueError: If the space, the session or a timestamp is not a plain name
     """
     filename_ts, session_id = resolve_upload_inputs(start_ts, end_ts, session)
-    session_dirpath = os.path.join(save_rootdir, space, session_id)
-    filename = f"{filename_ts}.webm"
+    session_dirpath = os.path.join(
+        save_rootdir, _plain_name(space), _plain_name(session_id)
+    )
+    filename = f"{_plain_name(filename_ts)}.webm"
     path = os.path.join(session_dirpath, filename)
     return path, session_id
 
@@ -195,9 +208,12 @@ async def upload_chunk(
     end_ts: str = Form(None),
     session: str = Form(None),
 ):
-    path, session_id = get_path(
-        save_rootdir, space, start_ts, end_ts, session, resolve_upload_inputs
-    )
+    try:
+        path, session_id = get_path(
+            save_rootdir, space, start_ts, end_ts, session, resolve_upload_inputs
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
     contents = await file.read()  # Add await here
     store_contents(path, contents)
     return {"status": "saved", "path": path, "session": session_id}

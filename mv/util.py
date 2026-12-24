@@ -98,18 +98,21 @@ def scan_for_openable_video_indices(
             print(f"Testing video source index: {i}")
 
         cap = cv2.VideoCapture(i)
-        if cap.isOpened():
+        try:
+            if not cap.isOpened():
+                continue
             info = {"index": i}
             for prop in properties:
                 prop_cv2_name = cv2.__dict__[f"CAP_PROP_{prop.upper()}"]
                 value = cap.get(prop_cv2_name)
                 if value is not None:
                     info[prop] = value
-
-            yield info
-            if verbose:
-                print(f"Index {i} is open: {info}")
+        finally:
             cap.release()
+
+        video_sources.append(info)
+        if verbose:
+            print(f"Index {i} is open: {info}")
 
     return video_sources
 
@@ -135,7 +138,15 @@ def record_video_from_camera(
         show_window: Whether to display a live preview window.
         window_name: Name of the preview window.
 
-    Stops recording on KeyboardInterrupt, ESC key, or error.
+    Stops recording on KeyboardInterrupt, on the ESC key, or when the camera gives no
+    more frames.
+
+    Returns:
+        The path of the video file.
+
+    Raises:
+        RuntimeError: If the camera or the video file cannot be opened, or if the camera
+            gives no frame at all. Any other error during the recording is raised too.
     """
     import cv2
 
@@ -149,26 +160,36 @@ def record_video_from_camera(
     if not cap.isOpened():
         raise RuntimeError(f"Cannot open camera (index {source})")
 
-    # Get frame size if not provided
-    if frame_size is None:
-        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        frame_size = (width, height)
-
-    # Define the codec and create VideoWriter object
-    fourcc_code = cv2.VideoWriter_fourcc(*fourcc)
-    out = cv2.VideoWriter(filename, fourcc_code, fps, frame_size)
-
-    print(f"Recording started. Saving to: {filename}")
-    print("Press ESC in the window or Ctrl+C in the terminal to stop.")
-
+    out = None
+    n_frames = 0
     try:
+        # Get frame size if not provided
+        if frame_size is None:
+            width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            frame_size = (width, height)
+
+        # Define the codec and create VideoWriter object
+        fourcc_code = cv2.VideoWriter_fourcc(*fourcc)
+        out = cv2.VideoWriter(filename, fourcc_code, fps, frame_size)
+        if not out.isOpened():
+            raise RuntimeError(
+                f"Cannot write a video to {filename} "
+                f"(fourcc {fourcc!r}, {fps} fps, frame size {frame_size})"
+            )
+
+        print(f"Recording started. Saving to: {filename}")
+        print("Press ESC in the window or Ctrl+C in the terminal to stop.")
+
         while True:
             ret, frame = cap.read()
             if not ret:
+                if n_frames == 0:
+                    raise RuntimeError(f"The camera (index {source}) gives no frames")
                 print("Failed to grab frame. Exiting.")
                 break
             out.write(frame)
+            n_frames += 1
             if show_window:
                 cv2.imshow(window_name, frame)
                 key = cv2.waitKey(1)
@@ -177,12 +198,12 @@ def record_video_from_camera(
                     break
     except KeyboardInterrupt:
         print("KeyboardInterrupt received. Exiting.")
-    except Exception as e:
-        print(f"Error: {e}")
     finally:
         cap.release()
-        out.release()
-        if show_window:
+        if out is not None:
+            out.release()
+        if show_window and n_frames:
             cv2.destroyAllWindows()
-        print(f"Recording stopped. Video saved to: {filename}")
-        return filename
+
+    print(f"Recording stopped. Video saved to: {filename}")
+    return filename

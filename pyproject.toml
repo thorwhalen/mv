@@ -29,6 +29,13 @@ dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "ruff>=0.1.0",
+    # what the tests of the media recording example need
+    "fastapi",
+    "httpx",
+    "jinja2",
+    "python-multipart",
+    # what reverse_video_w_moviepy needs
+    "moviepy>=2",
 ]
 docs = [
     "sphinx>=6.0",
@@ -85,6 +92,9 @@ doctest_optionflags = [
 
 [tool.wads.ci]
 project_name = "mv"
+
+[tool.wads.ci.install]
+extras = "dev"
 
 [tool.wads.ci.commands]
 pre_test = []

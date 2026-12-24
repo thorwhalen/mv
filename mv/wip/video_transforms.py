@@ -3,7 +3,8 @@
 
 def reverse_video_w_moviepy(input_path, output_path=None):
     """
-    Reverse both video and audio of a video file.
+    Reverse both video and audio of a video file, with MoviePy 2 (or, if that fails, with
+    FFmpeg directly).
 
     Parameters:
     input_path (str): Path to the input video file
@@ -34,32 +35,36 @@ def reverse_video_w_moviepy(input_path, output_path=None):
         print(f"Loading video: {input_path}")
         video = VideoFileClip(input_path)
 
-        # The issue with MoviePy 2.1.2 is that some functions have changed
-        # We need to create a new clip with a custom make_frame function
         original_duration = video.duration
 
-        # Define a function to get frames in reverse order
+        # Define a function to get frames in reverse order (the last frame starts one frame
+        # before the end)
+        last_frame_t = original_duration - 1 / video.fps
+
         def reverse_frames(t):
-            return video.get_frame(original_duration - t)
+            return video.get_frame(max(0, last_frame_t - t))
 
         # Create a new clip with the same duration but reversed frames
         print("Creating reversed video...")
         from moviepy.video.VideoClip import VideoClip
 
         reversed_video_clip = VideoClip(
-            make_frame=reverse_frames, duration=original_duration
+            frame_function=reverse_frames, duration=original_duration
         )
 
         # For audio, we need to extract it, reverse it, and attach it back
         if video.audio is not None:
             print("Reversing audio...")
-            audio_array = video.audio.to_soundarray()
+            # In pieces: MoviePy 2 fails to read more than half of its buffer in one go
+            audio_array = video.audio.to_soundarray(
+                buffersize=video.audio.reader.buffersize // 2
+            )
             reversed_audio_array = audio_array[::-1]  # Reverse the audio array
 
             from moviepy.audio.AudioClip import AudioArrayClip
 
             reversed_audio = AudioArrayClip(reversed_audio_array, fps=video.audio.fps)
-            reversed_video_clip = reversed_video_clip.set_audio(reversed_audio)
+            reversed_video_clip = reversed_video_clip.with_audio(reversed_audio)
 
         # Write the result to file with the same fps as the original
         print(f"Writing reversed video to: {output_path}")
@@ -107,12 +112,13 @@ def reverse_video_w_ffmpeg(input_path, output_path=None):
         filename, ext = os.path.splitext(input_path)
         output_path = f"{filename}_reversed{ext}"
 
+    # A directory of its own: two runs cannot touch each other's files, and all of them are
+    # removed at the end, whatever happens
+    temp_dir = tempfile.TemporaryDirectory(prefix="mv_reverse_")
     try:
-        # Create temporary file paths
-        temp_dir = tempfile.gettempdir()
-        base_name = os.path.basename(input_path).replace(" ", "_")
-        temp_video = os.path.join(temp_dir, f"temp_rev_video_{base_name}")
-        temp_audio = os.path.join(temp_dir, f"temp_rev_audio_{base_name}.aac")
+        _, ext = os.path.splitext(input_path)
+        temp_video = os.path.join(temp_dir.name, f"video{ext}")
+        temp_audio = os.path.join(temp_dir.name, "audio.aac")
 
         print(f"Processing video with FFmpeg: {input_path}")
 
@@ -202,20 +208,14 @@ def reverse_video_w_ffmpeg(input_path, output_path=None):
 
             shutil.move(temp_video, output_path)
 
-        # Clean up temporary files
-        for file in [temp_video, temp_audio]:
-            if os.path.exists(file):
-                try:
-                    os.remove(file)
-                except:
-                    print(f"Could not remove temporary file: {file}")
-
         print("Video reversal complete!")
         return output_path
 
     except Exception as e:
         print(f"Error reversing video with FFmpeg: {str(e)}")
         raise
+    finally:
+        temp_dir.cleanup()
 
 
 reverse_video = reverse_video_w_ffmpeg

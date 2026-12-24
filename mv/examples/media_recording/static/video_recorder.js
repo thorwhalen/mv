@@ -11,7 +11,8 @@ const toggleButton = document.getElementById('toggle');
 const recordToggleButton = document.getElementById('recordToggle');
 const statusDiv    = document.getElementById('status');
 
-let useFront = false;
+let useFront = false;        // the camera asked for
+let streamIsFront = false;   // the camera that mediaStream comes from
 
 function updateStatus(msg) {
   statusDiv.textContent = msg;
@@ -25,7 +26,25 @@ toggleButton.onclick = () => {
     ? 'Use Back Camera'
     : 'Use Front Camera';
   updateStatus(`Next segments will use the ${useFront ? 'front' : 'back'} camera.`);
+  // While recording, end the current segment now: the next one starts with the other camera
+  if (isRecording && currentRecorder && currentRecorder.state !== 'inactive') {
+    currentRecorder.stop();
+  }
 };
+
+// Open the camera asked for, and show it. The old stream is stopped first, since a phone
+// may refuse to open one camera while the other is in use.
+async function startStream() {
+  cleanupStream();
+  const front = useFront;
+  mediaStream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: front ? 'user' : 'environment' },
+    audio: false
+  });
+  streamIsFront = front;
+  preview.srcObject = mediaStream;
+  await preview.play();
+}
 
 // Toggle recording state
 recordToggleButton.onclick = async () => {
@@ -43,13 +62,7 @@ recordToggleButton.onclick = async () => {
     // Start recording
     updateStatus('Requesting camera access…');
     try {
-      const constraints = {
-        video: { facingMode: useFront ? 'user' : 'environment' },
-        audio: false
-      };
-      mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-      preview.srcObject = mediaStream;
-      await preview.play();
+      await startStream();
       
       // Generate session ID in YYMMDD_HHMMSS format
       const now = new Date();
@@ -73,14 +86,26 @@ recordToggleButton.onclick = async () => {
 };
 
 // Record one segment, then upload and recurse
-function recordNextSegment() {
+async function recordNextSegment() {
+  let cameraError = null;
+  while (isRecording && streamIsFront !== useFront) {  // the button was pressed
+    try {
+      await startStream();
+    } catch (err) {
+      cameraError = err;
+      isRecording = false;
+    }
+  }
+
   if (!isRecording) {
     cleanupStream();
     recordToggleButton.textContent = 'Start Recording';
     recordToggleButton.classList.remove('recording');
     recordToggleButton.classList.remove('stopping');
     recordToggleButton.disabled = false;
-    updateStatus('Recording fully stopped.');
+    updateStatus(cameraError
+      ? `Recording stopped. Error accessing camera: ${cameraError.message}`
+      : 'Recording fully stopped.');
     return;
   }
 
