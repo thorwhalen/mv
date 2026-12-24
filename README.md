@@ -27,7 +27,9 @@ record_video_from_camera("my_recording.mp4")
 ```py
 import mv.wip.video_transforms as vt
 
-reversed_video_path = vt.reverse_video_w_moviepy("input.mp4", "output.mp4")  # needs moviepy>=2
+reversed_video_path = vt.reverse_video_w_moviepy(
+    "input.mp4", "output.mp4"
+)  # needs moviepy>=2
 ```
 
 or, with only builtins (but you need `ffmpeg` installed on your system)
