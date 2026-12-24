@@ -27,7 +27,7 @@ record_video_from_camera("my_recording.mp4")
 ```py
 import mv.wip.video_transforms as vt
 
-reversed_video_path = vt.reverse_video_w_moviepy("input.mp4", "output.mp4")
+reversed_video_path = vt.reverse_video_w_moviepy("input.mp4", "output.mp4")  # needs moviepy>=2
 ```
 
 or, with only builtins (but you need `ffmpeg` installed on your system)
@@ -40,8 +40,13 @@ reversed_video_path = vt.reverse_video_w_ffmpeg("input.mp4", "output.mp4")
 
 ## OverlayManager: Manages persistent overlays on video frames.
 
-To see examples of use, run `mv.wip.live_qr_codes.run_example_with_qr_detector(...)` or 
-from terminal, `python ...path_to__live_qr_codes__module`
+To see examples of use, choose one of the four (`1` to `4`) and show a QR code to the camera (press `q` to stop):
+
+```py
+from mv.wip.live_qr_codes import run_example_with_qr_detector
+
+run_example_with_qr_detector(3)
+```
 
 # More examples (for images)
 

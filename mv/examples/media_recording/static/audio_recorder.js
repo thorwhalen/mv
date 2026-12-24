@@ -13,7 +13,10 @@ const statusDiv = document.getElementById('status');
 const MIME_TYPE = 'audio/webm;codecs=opus';
 const FILE_EXTENSION = 'webm';
 
+let whyNotSaved = '';  // what kept the latest segment from being saved, if anything
+
 function updateStatus(msg) {
+  if (whyNotSaved) msg += ` (The last segment was not saved: ${whyNotSaved})`;
   statusDiv.textContent = msg;
   console.log(msg);
 }
@@ -32,6 +35,8 @@ recordToggleButton.onclick = async () => {
     recordToggleButton.disabled = true;
   } else {
     // Start recording
+    whyNotSaved = '';
+    recordToggleButton.disabled = true;  // until it can stop what it starts
     updateStatus('Requesting microphone access…');
     try {
       const constraints = {
@@ -56,25 +61,41 @@ recordToggleButton.onclick = async () => {
       updateStatus(`Microphone ready. Beginning session ${currentSessionId}…`);
 
       isRecording = true;
+      recordToggleButton.disabled = false;
       recordToggleButton.textContent = 'Stop Recording';
       recordToggleButton.classList.add('recording');
 
-      recordNextSegment();
+      continueRecording();
     } catch (err) {
-      updateStatus(`Error accessing microphone: ${err.message}`);
+      showStopped(`Error accessing microphone: ${err.message}`);
     }
   }
 };
 
+// Release the microphone, and get the page ready for another recording
+function showStopped(msg) {
+  cleanupStream();
+  recordToggleButton.textContent = 'Start Recording';
+  recordToggleButton.classList.remove('recording');
+  recordToggleButton.classList.remove('stopping');
+  recordToggleButton.disabled = false;
+  updateStatus(msg);
+}
+
+// Record the next segment, or end the recording when that fails
+async function continueRecording() {
+  try {
+    await recordNextSegment();
+  } catch (err) {
+    isRecording = false;
+    showStopped(`Recording stopped. Error: ${err.message}`);
+  }
+}
+
 // Record one segment, then upload and recurse
-function recordNextSegment() {
+async function recordNextSegment() {
   if (!isRecording) {
-    cleanupStream();
-    recordToggleButton.textContent = 'Start Recording';
-    recordToggleButton.classList.remove('recording');
-    recordToggleButton.classList.remove('stopping');
-    recordToggleButton.disabled = false;
-    updateStatus('Recording fully stopped.');
+    showStopped('Recording fully stopped.');
     return;
   }
 
@@ -110,18 +131,20 @@ function recordNextSegment() {
       form.append('start_ts', startTs);
       form.append('end_ts', endTs);
       form.append('session', currentSessionId);
-      const res = await fetch(`/upload_chunk/${space}`, {
+      const res = await fetch(`/upload_chunk/${encodeURIComponent(space)}`, {
         method: 'POST',
         body: form
       });
       const info = await res.json();
+      if (!res.ok) throw new Error(info.detail);
+      whyNotSaved = '';
       updateStatus(`Saved: ${info.path}`);
     } catch (err) {
-      updateStatus(`Upload failed: ${err.message}`);
+      whyNotSaved = err.message;
     }
 
     // proceed to the next segment immediately
-    recordNextSegment();
+    continueRecording();
   };
 
   recorder.start();  // no timeslice → full segment on stop

@@ -172,7 +172,8 @@ class OverlayManager:
 
     Each overlay (polygon or text) is stored along with a timestamp.
     When rendering, only overlays added within the last `overlay_duration`
-    seconds are drawn.
+    seconds are drawn. A text replaces the one that an earlier update put at the same
+    position, so a changing figure at a fixed place stays readable.
     """
 
     def __init__(self, overlay_duration=2.0):
@@ -186,6 +187,14 @@ class OverlayManager:
             for poly in new_overlays["polygons"]:
                 self.overlays["polygons"].append((poly, now))
         if "texts" in new_overlays:
+            taken = {
+                tuple(text_item["position"]) for text_item in new_overlays["texts"]
+            }
+            self.overlays["texts"] = [
+                (text_item, timestamp)
+                for text_item, timestamp in self.overlays["texts"]
+                if tuple(text_item["position"]) not in taken
+            ]
             for text_item in new_overlays["texts"]:
                 self.overlays["texts"].append((text_item, now))
 

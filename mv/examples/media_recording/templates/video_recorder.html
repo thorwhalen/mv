@@ -106,7 +106,7 @@
 
   <script>
     // This makes the space variable available to the recorder.js script
-    const space = "{{ space }}";
+    const space = {{ space | tojson }};
   </script>
   <script src="/static/video_recorder.js"></script>
 </body>

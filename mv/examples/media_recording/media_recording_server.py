@@ -1,6 +1,6 @@
 # server.py
 from fastapi import FastAPI, UploadFile, File, Path, Form, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.templating import Jinja2Templates
@@ -35,7 +35,19 @@ print("--------------------------------------------------------------------")
 # TODO: Refactor to dol
 
 import os
+import re
 from typing import Optional, Tuple
+
+
+class NotAPlainName(ValueError):
+    """A text that cannot name one file or directory."""
+
+
+def _plain_name(name: str) -> str:
+    """The name itself, if it can name one file or directory; else raises NotAPlainName."""
+    if re.search(r'[/\\:\x00-\x1f]', name) or not name.strip(' .'):
+        raise NotAPlainName(f'Not a plain name: {name!r}')
+    return name
 
 
 def get_path(
@@ -59,10 +71,15 @@ def get_path(
 
     Returns:
         Tuple containing the full file path and the session ID
+
+    Raises:
+        NotAPlainName: If the space, the session or a timestamp is not a plain name
     """
     filename_ts, session_id = resolve_upload_inputs(start_ts, end_ts, session)
-    session_dirpath = os.path.join(save_rootdir, space, session_id)
-    filename = f"{filename_ts}.webm"
+    session_dirpath = os.path.join(
+        save_rootdir, _plain_name(space), _plain_name(session_id)
+    )
+    filename = f"{_plain_name(filename_ts)}.webm"
     path = os.path.join(session_dirpath, filename)
     return path, session_id
 
@@ -92,6 +109,12 @@ def store_contents(path: str, contents: bytes):
 
 app = FastAPI()
 
+
+@app.exception_handler(NotAPlainName)
+async def refuse_name(request: Request, error: NotAPlainName):
+    return JSONResponse(status_code=400, content={"detail": str(error)})
+
+
 # Setup Jinja2 templates
 templates = Jinja2Templates(directory="templates")
 
@@ -112,7 +135,7 @@ async def get_video_recorder(
     request: Request, space: str = Path(..., description="Space")
 ):
     return templates.TemplateResponse(
-        "video_recorder.html", {"request": request, "space": space}
+        request, "video_recorder.html", {"space": _plain_name(space)}
     )
 
 
@@ -122,7 +145,7 @@ async def get_audio_recorder(
     space: str = Path(..., description="Space"),
 ):
     return templates.TemplateResponse(
-        "audio_recorder.html", {"request": request, "space": space}
+        request, "audio_recorder.html", {"space": _plain_name(space)}
     )
 
 
@@ -245,7 +268,7 @@ async def root(request: Request):
         <script>
             function goTo(type) {
                 const space = document.getElementById('spaceInput').value || 'test';
-                window.location.href = `/${type}/${space}`;
+                window.location.href = `/${type}/${encodeURIComponent(space)}`;
             }
         </script>
     </body>
