@@ -1,0 +1,15 @@
+# mv
+
+> Live video ML pipeline toolbox
+
+## Pages in this subsection
+
+- [mv](mv.html.md): Tools to extract features from live video
+- [mv.util](mv.util.html.md): Utility functions for the mv package.
+- [mv.wip](mv.wip.html.md): | live_qr_codes | Live QR code detection and decoding |
+- [mv.wip.live_qr_codes](mv.wip.live_qr_codes.html.md): Live QR code detection and decoding
+- [mv.wip.video_transforms](mv.wip.video_transforms.html.md): A bunch of video transformation tools.
+
+## Optional
+
+- [Top-level llms.txt](../llms.txt): Complete documentation index.

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "built_at": "2026-12-24T10:06:22Z",
+  "package": {
+    "name": "mv",
+    "version": "0.0.12",
+    "display_name": "mv",
+    "source": "pyproject.toml"
+  },
+  "git": {
+    "available": true,
+    "commit": "04cd38adcaaf4ff81a5ba4c7745c9bcdd8d42316",
+    "short_commit": "04cd38a",
+    "branch": "main",
+    "tags": [
+      "0.0.12"
+    ],
+    "dirty": false,
+    "remote_url": "https://github.com/thorwhalen/mv",
+    "commit_url": "https://github.com/thorwhalen/mv/commit/04cd38adcaaf4ff81a5ba4c7745c9bcdd8d42316",
+    "error": null
+  },
+  "ci": {
+    "provider": "github",
+    "repository": "thorwhalen/mv",
+    "sha": "bc49d4ad48626f49d8f69c0da10131ceaa3b5dfc",
+    "sha_in_history": true,
+    "ref": "refs/heads/main",
+    "ref_name": "main",
+    "run_id": "51561635755",
+    "run_url": "https://github.com/thorwhalen/mv/actions/runs/51561635755",
+    "server_url": "https://github.com"
+  },
+  "tools": {
+    "epythet": "0.2.32",
+    "sphinx": "9.1.1",
+    "docutils": "0.22.4",
+    "python": "3.12.16"
+  },
+  "config": {
+    "theme": "auto",
+    "html_theme": "sphinxawesome_theme",
+    "accent": "#923521",
+    "mode": "auto",
+    "api_generator": "autosummary",
+    "ignore": [
+      "tests/",
+      "scrap/",
+      "examples/"
+    ],
+    "agent_outputs": true,
+    "aggregates": [
+      "md"
+    ],
+    "ai_artifacts": true,
+    "provenance": true,
+    "docs_dir": "docsrc"
+  },
+  "site": {
+    "modules_documented": 5,
+    "objects_documented": 14
+  },
+  "pypi": {
+    "checked": true,
+    "latest": "0.0.12",
+    "relation": "same",
+    "error": null
+  },
+  "reproduce": "git clone https://github.com/thorwhalen/mv && cd mv\ngit checkout 04cd38adcaaf4ff81a5ba4c7745c9bcdd8d42316\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "warnings": [],
+  "alignment": {
+    "aligned": true,
+    "notes": []
+  }
+}

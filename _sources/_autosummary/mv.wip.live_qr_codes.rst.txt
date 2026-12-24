@@ -1,0 +1,29 @@
+mv.wip.live\_qr\_codes
+======================
+
+.. automodule:: mv.wip.live_qr_codes
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      compute_display_data_example1
+      compute_display_data_example2
+      compute_display_data_example3
+      compute_display_data_example4
+      create_qr_code
+      default_displayer
+      dotpath_to_pyobj
+      grid_image
+      make_qr_detector
+      run_example_with_qr_detector
+      run_video_pipeline
+      video_capture
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      OverlayManager
+   

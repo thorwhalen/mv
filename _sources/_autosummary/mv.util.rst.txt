@@ -1,0 +1,13 @@
+mv.util
+=======
+
+.. automodule:: mv.util
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      record_video_from_camera
+      scan_for_openable_video_indices
+   

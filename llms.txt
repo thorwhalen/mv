@@ -1,0 +1,22 @@
+# mv
+
+> Live video ML pipeline toolbox
+
+## Pages
+
+- [mv](index.html.md): Live video ML pipeline toolbox.
+- [API reference](api.html.md): | mv | Tools to extract features from live video |
+- [mv](_autosummary/mv.html.md): Tools to extract features from live video
+- [mv.util](_autosummary/mv.util.html.md): Utility functions for the mv package.
+- [mv.wip](_autosummary/mv.wip.html.md): | live_qr_codes | Live QR code detection and decoding |
+- [mv.wip.live_qr_codes](_autosummary/mv.wip.live_qr_codes.html.md): Live QR code detection and decoding
+- [mv.wip.video_transforms](_autosummary/mv.wip.video_transforms.html.md): A bunch of video transformation tools.
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 10:06 UTC from commit 04cd38a on branch main, for mv 0.0....
+
+## Optional
+
+- [mv.md](mv.md): Complete documentation in a single file.
+
+## Build
+
+- [build_info.json](build_info.json): build provenance (commit, version, tool versions, whether the docs match the package)
