@@ -12,16 +12,32 @@ import mv
 SCRIPT = Path(mv.__file__).parent / "examples/media_recording/static/video_recorder.js"
 
 
-@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
-def test_the_camera_button_takes_effect_during_a_recording():
+@pytest.fixture(scope="module")
+def page_run():
+    if not shutil.which("node"):
+        pytest.skip("needs node")
     run = Path(__file__).with_name("video_recorder_run.js")
     done = subprocess.run(
         ["node", str(run), str(SCRIPT)], capture_output=True, text=True, timeout=60
     )
     assert done.returncode == 0, done.stderr
-    result = json.loads(done.stdout)
-    assert result["segments"] == ["environment", "user", "environment"]
-    # then the front camera is refused, which ends the recording and says why
-    assert "no front camera" in result["status"]
-    assert result["button"] == "Start Recording"
-    assert result["camerasLeftOpen"] == 0
+    return json.loads(done.stdout)
+
+
+def test_the_camera_button_takes_effect_during_a_recording(page_run):
+    assert page_run["segments"][:3] == ["environment", "user", "environment"]
+
+
+@pytest.mark.parametrize(
+    "case, reason",
+    [("refusedCamera", "no front camera"), ("cannotRecord", "mimeType not supported")],
+)
+def test_an_error_ends_the_recording_and_is_shown(page_run, case, reason):
+    state = page_run[case]
+    assert reason in state["status"]
+    assert (state["button"], state["camerasOpen"]) == ("Start Recording", 0)
+
+
+def test_a_refused_segment_is_not_called_saved(page_run):
+    assert "Upload failed: not a plain name" in page_run["said"]
+    assert not any("Saved" in text for text in page_run["said"])

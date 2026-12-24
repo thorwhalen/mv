@@ -4,7 +4,8 @@
 def reverse_video_w_moviepy(input_path, output_path=None):
     """
     Reverse both video and audio of a video file, with MoviePy 2 (or, if that fails, with
-    FFmpeg directly).
+    FFmpeg directly). When the number of frames per second is not whole, MoviePy may leave
+    out the last frame; :func:`reverse_video_w_ffmpeg` keeps them all.
 
     Parameters:
     input_path (str): Path to the input video file

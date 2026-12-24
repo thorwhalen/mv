@@ -33,6 +33,7 @@ def upload(recordings, monkeypatch):
             f"/upload_chunk{space}", files={"file": ("x.webm", b"video")}, data=form
         )
 
+    upload.get = client.get
     return upload
 
 
@@ -48,6 +49,8 @@ def test_what_the_pages_send_is_saved(upload, recordings):
         end_ts="2025-01-31T12:00:05.000Z",
     )
     assert answer.status_code == 200
+    assert upload.get("/video/test").status_code == 200
+    assert upload.get("/audio/test").status_code == 200
     name = "20250131T120000000Z_20250131T120005000Z.webm"
     assert _saved(recordings) == [f"test/250131_120000/{name}"]
 
@@ -76,5 +79,7 @@ def test_other_names_are_refused(upload, recordings, form):
 
 @pytest.mark.parametrize("space", ["/a%5Cb", "/%20", "/C%3Aa"])
 def test_other_spaces_are_refused(upload, recordings, space):
+    assert upload.get(f"/video{space}").status_code == 400
+    assert upload.get(f"/audio{space}").status_code == 400
     assert upload(space).status_code == 400
     assert _saved(recordings) == []

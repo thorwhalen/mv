@@ -115,6 +115,7 @@ function recordNextSegment() {
         body: form
       });
       const info = await res.json();
+      if (!res.ok) throw new Error(info.detail);
       updateStatus(`Saved: ${info.path}`);
     } catch (err) {
       updateStatus(`Upload failed: ${err.message}`);

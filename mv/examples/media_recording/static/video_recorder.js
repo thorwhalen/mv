@@ -78,12 +78,23 @@ recordToggleButton.onclick = async () => {
       recordToggleButton.textContent = 'Stop Recording';
       recordToggleButton.classList.add('recording');
 
-      recordNextSegment();
+      await recordNextSegment();
     } catch (err) {
-      updateStatus(`Error accessing camera: ${err.message}`);
+      isRecording = false;
+      showStopped(`Error accessing camera: ${err.message}`);
     }
   }
 };
+
+// Release the camera, and get the page ready for another recording
+function showStopped(msg) {
+  cleanupStream();
+  recordToggleButton.textContent = 'Start Recording';
+  recordToggleButton.classList.remove('recording');
+  recordToggleButton.classList.remove('stopping');
+  recordToggleButton.disabled = false;
+  updateStatus(msg);
+}
 
 // Record one segment, then upload and recurse
 async function recordNextSegment() {
@@ -98,12 +109,7 @@ async function recordNextSegment() {
   }
 
   if (!isRecording) {
-    cleanupStream();
-    recordToggleButton.textContent = 'Start Recording';
-    recordToggleButton.classList.remove('recording');
-    recordToggleButton.classList.remove('stopping');
-    recordToggleButton.disabled = false;
-    updateStatus(cameraError
+    showStopped(cameraError
       ? `Recording stopped. Error accessing camera: ${cameraError.message}`
       : 'Recording fully stopped.');
     return;
@@ -137,6 +143,7 @@ async function recordNextSegment() {
         body: form
       });
       const info = await res.json();
+      if (!res.ok) throw new Error(info.detail);
       updateStatus(`Saved: ${info.path}`);
     } catch (err) {
       updateStatus(`Upload failed: ${err.message}`);

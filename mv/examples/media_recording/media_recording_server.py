@@ -1,6 +1,6 @@
 # server.py
-from fastapi import FastAPI, HTTPException, UploadFile, File, Path, Form, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, UploadFile, File, Path, Form, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.templating import Jinja2Templates
@@ -39,10 +39,14 @@ import re
 from typing import Optional, Tuple
 
 
+class NotAPlainName(ValueError):
+    """A text that cannot name one file or directory."""
+
+
 def _plain_name(name: str) -> str:
-    """The name itself, if it can name one file or directory; else raises ValueError."""
+    """The name itself, if it can name one file or directory; else raises NotAPlainName."""
     if re.search(r'[/\\:\x00-\x1f]', name) or not name.strip(' .'):
-        raise ValueError(f'Not a plain name: {name!r}')
+        raise NotAPlainName(f'Not a plain name: {name!r}')
     return name
 
 
@@ -69,7 +73,7 @@ def get_path(
         Tuple containing the full file path and the session ID
 
     Raises:
-        ValueError: If the space, the session or a timestamp is not a plain name
+        NotAPlainName: If the space, the session or a timestamp is not a plain name
     """
     filename_ts, session_id = resolve_upload_inputs(start_ts, end_ts, session)
     session_dirpath = os.path.join(
@@ -105,6 +109,12 @@ def store_contents(path: str, contents: bytes):
 
 app = FastAPI()
 
+
+@app.exception_handler(NotAPlainName)
+async def refuse_name(request: Request, error: NotAPlainName):
+    return JSONResponse(status_code=400, content={"detail": str(error)})
+
+
 # Setup Jinja2 templates
 templates = Jinja2Templates(directory="templates")
 
@@ -125,7 +135,7 @@ async def get_video_recorder(
     request: Request, space: str = Path(..., description="Space")
 ):
     return templates.TemplateResponse(
-        "video_recorder.html", {"request": request, "space": space}
+        request, "video_recorder.html", {"space": _plain_name(space)}
     )
 
 
@@ -135,7 +145,7 @@ async def get_audio_recorder(
     space: str = Path(..., description="Space"),
 ):
     return templates.TemplateResponse(
-        "audio_recorder.html", {"request": request, "space": space}
+        request, "audio_recorder.html", {"space": _plain_name(space)}
     )
 
 
@@ -208,12 +218,9 @@ async def upload_chunk(
     end_ts: str = Form(None),
     session: str = Form(None),
 ):
-    try:
-        path, session_id = get_path(
-            save_rootdir, space, start_ts, end_ts, session, resolve_upload_inputs
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
+    path, session_id = get_path(
+        save_rootdir, space, start_ts, end_ts, session, resolve_upload_inputs
+    )
     contents = await file.read()  # Add await here
     store_contents(path, contents)
     return {"status": "saved", "path": path, "session": session_id}

@@ -90,11 +90,19 @@ doctest_optionflags = [
     "ELLIPSIS",
 ]
 
+# Without ffmpeg, the tests that reverse a video skip themselves in CI
+[tool.wads.ops.ffmpeg]
+description = "Reads and writes the videos that mv.wip.video_transforms reverses"
+url = "https://ffmpeg.org/"
+check.linux = "which ffmpeg"
+check.macos = "which ffmpeg"
+check.windows = "where ffmpeg"
+install.linux = ["sudo apt-get update", "sudo apt-get install -y ffmpeg"]
+install.macos = "brew install ffmpeg"
+install.windows = "choco install ffmpeg -y --no-progress"
+
 [tool.wads.ci]
 project_name = "mv"
-
-[tool.wads.ci.install]
-extras = "dev"
 
 [tool.wads.ci.commands]
 pre_test = []

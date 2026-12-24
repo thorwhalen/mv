@@ -62,6 +62,13 @@ def test_recording_gives_the_path_of_a_video(camera, tmp_path, end):
     assert PretendedCamera.opened[0].is_released
 
 
+def test_frames_are_resized_to_the_size_asked_for(camera, tmp_path):
+    path = tmp_path / "video.avi"
+    camera(FRAME, FRAME)
+    _record(path, frame_size=(64, 48))
+    assert path.read_bytes().count(b"\xff\xd8\xff") == 2
+
+
 def test_an_error_while_recording_is_raised(camera, tmp_path):
     camera(FRAME, ValueError("cable"))
     with pytest.raises(ValueError, match="cable"):

@@ -188,6 +188,9 @@ def record_video_from_camera(
                     raise RuntimeError(f"The camera (index {source}) gives no frames")
                 print("Failed to grab frame. Exiting.")
                 break
+            if frame.shape[1::-1] != tuple(frame_size):
+                # The writer drops, without a word, a frame of any other size
+                frame = cv2.resize(frame, tuple(frame_size))
             out.write(frame)
             n_frames += 1
             if show_window:
