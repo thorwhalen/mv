@@ -7,4 +7,4 @@
 - `OverlayManager` shows only the latest text at a position. Texts of the last two seconds used to be drawn on top of each other.
 - `reverse_video_w_moviepy` works with MoviePy 2; with it, the function used to fall back to ffmpeg. With MoviePy 1, it now does. It now begins at the last frame, where it used to ask for one after the end.
 - `reverse_video_w_ffmpeg` keeps its temporary files in a directory of its own, removed on error too.
-- Media recording example: the server answers 400 to a space, session or timestamp that is not a plain name, the pages say when a segment was not saved, and the front/back camera button takes effect during a recording.
+- Media recording example: the server answers 400 to a space, session or timestamp that is not a plain name, the pages say when a segment was not saved and end the recording when the browser cannot record, and the front/back camera button takes effect during a recording.

@@ -167,7 +167,7 @@
 
   <script>
     // This makes the space variable available to the recorder.js script
-    const space = "{{ space }}";
+    const space = {{ space | tojson }};
     const defaultFormat = "{{ format }}";
   </script>
   <script src="/static/audio_recorder.js"></script>

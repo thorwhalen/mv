@@ -268,7 +268,7 @@ async def root(request: Request):
         <script>
             function goTo(type) {
                 const space = document.getElementById('spaceInput').value || 'test';
-                window.location.href = `/${type}/${space}`;
+                window.location.href = `/${type}/${encodeURIComponent(space)}`;
             }
         </script>
     </body>
